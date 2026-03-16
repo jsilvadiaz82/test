@@ -49,7 +49,7 @@ export class ChatPanel {
             await this._handleUserMessage(message.text);
             break;
           case 'setApiKey':
-            await this._context.secrets.store('anthropic-api-key', message.key);
+            await this._context.secrets.store('anthropic-api-key', message.key.trim());
             this._client = undefined;
             this._panel.webview.postMessage({ type: 'apiKeySet' });
             vscode.window.showInformationMessage('Claude Chat: API key saved.');
@@ -126,6 +126,12 @@ export class ChatPanel {
       this._panel.webview.postMessage({ type: 'error', message: msg });
       // Remove the user message we added since the request failed
       this._messages.pop();
+      // On authentication errors, clear the cached client and prompt for a new key
+      if (error instanceof Anthropic.AuthenticationError) {
+        this._client = undefined;
+        await this._context.secrets.delete('anthropic-api-key');
+        this._panel.webview.postMessage({ type: 'needApiKey' });
+      }
     }
   }
 
