@@ -1,0 +1,48 @@
+{
+  "name": "claude-chat",
+  "displayName": "Claude Chat",
+  "description": "Chat with Claude AI inside VS Code",
+  "version": "0.0.1",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": ["Other"],
+  "activationEvents": [],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "claude-chat.openChat",
+        "title": "Claude: Open Chat"
+      }
+    ],
+    "configuration": {
+      "title": "Claude Chat",
+      "properties": {
+        "claudeChat.apiKey": {
+          "type": "string",
+          "default": "",
+          "description": "Your Anthropic API key (alternatively, set ANTHROPIC_API_KEY env var)"
+        },
+        "claudeChat.model": {
+          "type": "string",
+          "default": "claude-opus-4-6",
+          "description": "Claude model to use"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.80.0",
+    "@types/node": "^18.0.0",
+    "typescript": "^5.0.0"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.39.0"
+  }
+}
