@@ -10,7 +10,6 @@ export class ChatPanel {
   private readonly _context: vscode.ExtensionContext;
   private _disposables: vscode.Disposable[] = [];
   private _messages: Message[] = [];
-  private _client: Anthropic | undefined;
 
   public static createOrShow(context: vscode.ExtensionContext) {
     const column = vscode.window.activeTextEditor
@@ -48,12 +47,6 @@ export class ChatPanel {
           case 'sendMessage':
             await this._handleUserMessage(message.text);
             break;
-          case 'setApiKey':
-            await this._context.secrets.store('anthropic-api-key', message.key);
-            this._client = undefined;
-            this._panel.webview.postMessage({ type: 'apiKeySet' });
-            vscode.window.showInformationMessage('Claude Chat: API key saved.');
-            break;
           case 'clearHistory':
             this._messages = [];
             break;
@@ -65,22 +58,24 @@ export class ChatPanel {
   }
 
   private async _getClient(): Promise<Anthropic | null> {
-    if (this._client) {
-      return this._client;
-    }
-
-    let apiKey: string | undefined =
-      process.env.ANTHROPIC_API_KEY ||
-      (await this._context.secrets.get('anthropic-api-key')) ||
-      vscode.workspace.getConfiguration('claudeChat').get<string>('apiKey');
-
-    if (!apiKey) {
-      this._panel.webview.postMessage({ type: 'needApiKey' });
+    try {
+      const session = await vscode.authentication.getSession(
+        'claude',
+        ['api'],
+        { createIfNone: true }
+      );
+      if (!session) {
+        vscode.window.showErrorMessage(
+          'Claude Chat: Sign in with your Claude subscription to continue.'
+        );
+        return null;
+      }
+      return new Anthropic({ authToken: session.accessToken });
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      vscode.window.showErrorMessage(`Claude Chat: Authentication failed – ${msg}`);
       return null;
     }
-
-    this._client = new Anthropic({ apiKey });
-    return this._client;
   }
 
   private async _handleUserMessage(text: string) {
@@ -149,38 +144,6 @@ export class ChatPanel {
       height: 100vh;
       overflow: hidden;
     }
-
-    /* ── API Key Prompt ── */
-    #api-key-banner {
-      display: none;
-      padding: 12px 16px;
-      background: var(--vscode-editorWidget-background);
-      border-bottom: 1px solid var(--vscode-editorWidget-border);
-      gap: 8px;
-    }
-    #api-key-banner.visible { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-    #api-key-banner span { flex: 1; min-width: 180px; font-size: 0.9em; }
-    #api-key-input {
-      flex: 2;
-      min-width: 200px;
-      padding: 5px 8px;
-      background: var(--vscode-input-background);
-      color: var(--vscode-input-foreground);
-      border: 1px solid var(--vscode-input-border, #555);
-      border-radius: 3px;
-      font-family: inherit;
-      font-size: inherit;
-    }
-    #save-key-btn {
-      padding: 5px 12px;
-      background: var(--vscode-button-background);
-      color: var(--vscode-button-foreground);
-      border: none;
-      border-radius: 3px;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    #save-key-btn:hover { background: var(--vscode-button-hoverBackground); }
 
     /* ── Messages ── */
     #messages {
@@ -292,12 +255,6 @@ export class ChatPanel {
   </style>
 </head>
 <body>
-  <div id="api-key-banner">
-    <span>Enter your Anthropic API key to start:</span>
-    <input type="password" id="api-key-input" placeholder="sk-ant-..." autocomplete="off" />
-    <button id="save-key-btn">Save &amp; Connect</button>
-  </div>
-
   <div id="toolbar">
     <button id="clear-btn" title="Clear conversation">Clear chat</button>
   </div>
@@ -314,9 +271,6 @@ export class ChatPanel {
     const messagesEl = document.getElementById('messages');
     const inputEl = document.getElementById('message-input');
     const sendBtn = document.getElementById('send-btn');
-    const banner = document.getElementById('api-key-banner');
-    const apiKeyInput = document.getElementById('api-key-input');
-    const saveKeyBtn = document.getElementById('save-key-btn');
     const clearBtn = document.getElementById('clear-btn');
 
     let currentAssistantEl = null;
@@ -337,24 +291,12 @@ export class ChatPanel {
       }
     });
 
-    apiKeyInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') saveApiKey();
-    });
-
     sendBtn.addEventListener('click', sendMessage);
-    saveKeyBtn.addEventListener('click', saveApiKey);
 
     clearBtn.addEventListener('click', () => {
       messagesEl.innerHTML = '';
       vscode.postMessage({ type: 'clearHistory' });
     });
-
-    function saveApiKey() {
-      const key = apiKeyInput.value.trim();
-      if (!key) return;
-      vscode.postMessage({ type: 'setApiKey', key });
-      apiKeyInput.value = '';
-    }
 
     function sendMessage() {
       const text = inputEl.value.trim();
@@ -381,16 +323,6 @@ export class ChatPanel {
     window.addEventListener('message', (event) => {
       const msg = event.data;
       switch (msg.type) {
-        case 'needApiKey':
-          banner.classList.add('visible');
-          apiKeyInput.focus();
-          break;
-
-        case 'apiKeySet':
-          banner.classList.remove('visible');
-          inputEl.focus();
-          break;
-
         case 'userMessage':
           appendMessage(msg.text, 'user-msg');
           break;

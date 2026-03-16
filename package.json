@@ -19,11 +19,6 @@
     "configuration": {
       "title": "Claude Chat",
       "properties": {
-        "claudeChat.apiKey": {
-          "type": "string",
-          "default": "",
-          "description": "Your Anthropic API key (alternatively, set ANTHROPIC_API_KEY env var)"
-        },
         "claudeChat.model": {
           "type": "string",
           "default": "claude-opus-4-6",
