@@ -1,0 +1,11 @@
+{
+  "name": "cognitive-architecture",
+  "marketplace": "context-engineering-marketplace",
+  "source": "muratcankoylan/Agent-Skills-for-Context-Engineering",
+  "version": "2.0.0",
+  "installedAt": "2026-03-21T00:00:00.000Z",
+  "description": "BDI (Belief-Desire-Intention) mental state modeling for cognitive agent architectures, formal ontology patterns, T2B2T paradigm, and neuro-symbolic AI integration.",
+  "skills": [
+    "bdi-mental-states"
+  ]
+}

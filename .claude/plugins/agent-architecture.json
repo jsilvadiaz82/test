@@ -1,0 +1,15 @@
+{
+  "name": "agent-architecture",
+  "marketplace": "context-engineering-marketplace",
+  "source": "muratcankoylan/Agent-Skills-for-Context-Engineering",
+  "version": "2.0.0",
+  "installedAt": "2026-03-21T00:00:00.000Z",
+  "description": "Architectural patterns for production agent systems including multi-agent coordination, tool design, filesystem context management, memory systems, and hosted agent infrastructure.",
+  "skills": [
+    "multi-agent-patterns",
+    "tool-design",
+    "filesystem-context",
+    "memory-systems",
+    "hosted-agents"
+  ]
+}

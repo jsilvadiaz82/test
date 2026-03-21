@@ -1,0 +1,12 @@
+{
+  "name": "agent-evaluation",
+  "marketplace": "context-engineering-marketplace",
+  "source": "muratcankoylan/Agent-Skills-for-Context-Engineering",
+  "version": "2.0.0",
+  "installedAt": "2026-03-21T00:00:00.000Z",
+  "description": "Evaluation frameworks for agent systems including multi-dimensional rubrics, LLM-as-judge patterns, bias mitigation, and continuous evaluation pipelines.",
+  "skills": [
+    "evaluation",
+    "advanced-evaluation"
+  ]
+}

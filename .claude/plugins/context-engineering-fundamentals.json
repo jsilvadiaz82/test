@@ -1,0 +1,14 @@
+{
+  "name": "context-engineering-fundamentals",
+  "marketplace": "context-engineering-marketplace",
+  "source": "muratcankoylan/Agent-Skills-for-Context-Engineering",
+  "version": "2.0.0",
+  "installedAt": "2026-03-21T00:00:00.000Z",
+  "description": "Foundational context engineering skills covering context windows, attention mechanics, degradation patterns, compression strategies, and optimization techniques.",
+  "skills": [
+    "context-fundamentals",
+    "context-degradation",
+    "context-compression",
+    "context-optimization"
+  ]
+}

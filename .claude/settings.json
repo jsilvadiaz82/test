@@ -2,7 +2,36 @@
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "plugins": [
     {
-      "name": "context-engineering",
+      "name": "context-engineering-fundamentals",
+      "marketplace": "context-engineering-marketplace",
+      "source": "muratcankoylan/Agent-Skills-for-Context-Engineering",
+      "version": "2.0.0",
+      "installedAt": "2026-03-21T00:00:00.000Z"
+    },
+    {
+      "name": "agent-architecture",
+      "marketplace": "context-engineering-marketplace",
+      "source": "muratcankoylan/Agent-Skills-for-Context-Engineering",
+      "version": "2.0.0",
+      "installedAt": "2026-03-21T00:00:00.000Z"
+    },
+    {
+      "name": "agent-evaluation",
+      "marketplace": "context-engineering-marketplace",
+      "source": "muratcankoylan/Agent-Skills-for-Context-Engineering",
+      "version": "2.0.0",
+      "installedAt": "2026-03-21T00:00:00.000Z"
+    },
+    {
+      "name": "agent-development",
+      "marketplace": "context-engineering-marketplace",
+      "source": "muratcankoylan/Agent-Skills-for-Context-Engineering",
+      "version": "2.0.0",
+      "installedAt": "2026-03-21T00:00:00.000Z"
+    },
+    {
+      "name": "cognitive-architecture",
+      "marketplace": "context-engineering-marketplace",
       "source": "muratcankoylan/Agent-Skills-for-Context-Engineering",
       "version": "2.0.0",
       "installedAt": "2026-03-21T00:00:00.000Z"
