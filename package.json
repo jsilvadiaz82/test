@@ -6,7 +6,9 @@
   "engines": {
     "vscode": "^1.80.0"
   },
-  "categories": ["Other"],
+  "categories": [
+    "Other"
+  ],
   "activationEvents": [],
   "main": "./out/extension.js",
   "contributes": {
@@ -14,6 +16,14 @@
       {
         "command": "claude-chat.openChat",
         "title": "Claude: Open Chat"
+      },
+      {
+        "command": "claude-chat.startTelegramBot",
+        "title": "Claude: Start Telegram Bot"
+      },
+      {
+        "command": "claude-chat.stopTelegramBot",
+        "title": "Claude: Stop Telegram Bot"
       }
     ],
     "configuration": {
@@ -28,6 +38,11 @@
           "type": "string",
           "default": "claude-opus-4-6",
           "description": "Claude model to use"
+        },
+        "claudeChat.telegramBotToken": {
+          "type": "string",
+          "default": "",
+          "description": "Telegram Bot token from @BotFather (alternatively, set TELEGRAM_BOT_TOKEN env var)"
         }
       }
     }
@@ -38,11 +53,13 @@
     "watch": "tsc -watch -p ./"
   },
   "devDependencies": {
-    "@types/vscode": "^1.80.0",
     "@types/node": "^18.0.0",
+    "@types/node-telegram-bot-api": "^0.64.14",
+    "@types/vscode": "^1.80.0",
     "typescript": "^5.0.0"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.39.0"
+    "@anthropic-ai/sdk": "^0.39.0",
+    "node-telegram-bot-api": "^0.66.0"
   }
 }
