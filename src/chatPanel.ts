@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import Anthropic from '@anthropic-ai/sdk';
+import { Skill } from './skills';
 
 type Message = { role: 'user' | 'assistant'; content: string };
 
@@ -11,20 +12,27 @@ export class ChatPanel {
   private _disposables: vscode.Disposable[] = [];
   private _messages: Message[] = [];
   private _client: Anthropic | undefined;
+  private _skill: Skill | undefined;
 
-  public static createOrShow(context: vscode.ExtensionContext) {
+  public static createOrShow(context: vscode.ExtensionContext, skill?: Skill) {
     const column = vscode.window.activeTextEditor
       ? vscode.window.activeTextEditor.viewColumn
       : undefined;
 
     if (ChatPanel.currentPanel) {
-      ChatPanel.currentPanel._panel.reveal(column);
-      return;
+      // If the requested skill differs from the active one, reset the panel
+      if (ChatPanel.currentPanel._skill?.id !== skill?.id) {
+        ChatPanel.currentPanel.dispose();
+      } else {
+        ChatPanel.currentPanel._panel.reveal(column);
+        return;
+      }
     }
 
+    const title = skill ? skill.name : 'Claude Chat';
     const panel = vscode.window.createWebviewPanel(
       'claudeChat',
-      'Claude Chat',
+      title,
       column || vscode.ViewColumn.Beside,
       {
         enableScripts: true,
@@ -32,12 +40,13 @@ export class ChatPanel {
       }
     );
 
-    ChatPanel.currentPanel = new ChatPanel(panel, context);
+    ChatPanel.currentPanel = new ChatPanel(panel, context, skill);
   }
 
-  private constructor(panel: vscode.WebviewPanel, context: vscode.ExtensionContext) {
+  private constructor(panel: vscode.WebviewPanel, context: vscode.ExtensionContext, skill?: Skill) {
     this._panel = panel;
     this._context = context;
+    this._skill = skill;
     this._panel.webview.html = this._getHtml();
 
     this._panel.onDidDispose(() => this.dispose(), null, this._disposables);
@@ -100,11 +109,17 @@ export class ChatPanel {
     try {
       let fullResponse = '';
 
-      const stream = client.messages.stream({
+      const requestParams: Anthropic.Messages.MessageStreamParams = {
         model,
         max_tokens: 4096,
         messages: this._messages,
-      });
+      };
+
+      if (this._skill?.systemPrompt) {
+        requestParams.system = this._skill.systemPrompt;
+      }
+
+      const stream = client.messages.stream(requestParams);
 
       for await (const event of stream) {
         if (
@@ -124,18 +139,33 @@ export class ChatPanel {
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       this._panel.webview.postMessage({ type: 'error', message: msg });
-      // Remove the user message we added since the request failed
       this._messages.pop();
     }
   }
 
   private _getHtml(): string {
+    const skill = this._skill;
+    const skillBadge = skill
+      ? `<div id="skill-badge">${escapeHtml(skill.name)}</div>`
+      : '';
+    const quickPromptsHtml = skill?.quickPrompts.length
+      ? `<div id="quick-prompts">
+          <span class="qp-label">Quick prompts:</span>
+          ${skill.quickPrompts
+            .map(
+              (qp) =>
+                `<button class="qp-btn" data-prompt="${escapeHtml(qp)}">${escapeHtml(qp)}</button>`
+            )
+            .join('')}
+        </div>`
+      : '';
+
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Claude Chat</title>
+  <title>${skill ? escapeHtml(skill.name) : 'Claude Chat'}</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -181,6 +211,45 @@ export class ChatPanel {
       white-space: nowrap;
     }
     #save-key-btn:hover { background: var(--vscode-button-hoverBackground); }
+
+    /* ── Skill badge ── */
+    #skill-badge {
+      padding: 4px 14px;
+      background: var(--vscode-badge-background, #0e639c);
+      color: var(--vscode-badge-foreground, #fff);
+      font-size: 0.78em;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* ── Quick Prompts ── */
+    #quick-prompts {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--vscode-editorWidget-border, #444);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .qp-label {
+      font-size: 0.78em;
+      color: var(--vscode-descriptionForeground);
+      margin-right: 2px;
+      white-space: nowrap;
+    }
+    .qp-btn {
+      font-size: 0.78em;
+      padding: 3px 9px;
+      background: var(--vscode-editorWidget-background);
+      color: var(--vscode-foreground);
+      border: 1px solid var(--vscode-editorWidget-border, #555);
+      border-radius: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+    .qp-btn:hover { background: var(--vscode-list-hoverBackground); }
 
     /* ── Messages ── */
     #messages {
@@ -298,9 +367,13 @@ export class ChatPanel {
     <button id="save-key-btn">Save &amp; Connect</button>
   </div>
 
+  ${skillBadge}
+
   <div id="toolbar">
     <button id="clear-btn" title="Clear conversation">Clear chat</button>
   </div>
+
+  ${quickPromptsHtml}
 
   <div id="messages"></div>
 
@@ -321,6 +394,16 @@ export class ChatPanel {
 
     let currentAssistantEl = null;
     let isStreaming = false;
+
+    // ── quick prompt buttons ──
+    document.querySelectorAll('.qp-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (isStreaming) return;
+        inputEl.value = btn.dataset.prompt;
+        autoResize();
+        inputEl.focus();
+      });
+    });
 
     // ── auto-resize textarea ──
     function autoResize() {
@@ -456,4 +539,12 @@ export class ChatPanel {
       }
     }
   }
+}
+
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
